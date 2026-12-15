@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipFetch Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ asset_url('style.css') }}" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="aurora a3"></div>
+  </div>
+
+  <div class="page-wrap">
+    <header class="navbar">
+      <div class="nav-brand">
+        <div class="logo-mark">
+          <svg viewBox="0 0 24 24" fill="none">
+            <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
+          </svg>
+        </div>
+        <span class="logo-text">ClipFetch <em>Studio</em></span>
+      </div>
+      <div class="nav-actions">
+        <label class="mode-toggle" title="Scan full playlist when available">
+          <input type="checkbox" id="playlistToggle" />
+          <span>Playlist Mode</span>
+        </label>
+        <button type="button" id="openSettingsBtn" class="nav-btn" title="Folder &amp; Cookies Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero-dock">
+      <h1 class="hero-title">Paste link. <span>Save in full quality.</span></h1>
+      <p class="hero-sub">Videos, playlists, clips, subtitles &amp; audio.</p>
+
+      <form id="fetchForm" class="omnibar" autocomplete="off">
+        <div class="omnibar-field">
+          <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <input
+            id="urlInput"
+            type="text"
+            inputmode="url"
+            placeholder="Paste any video or playlist URL..."
+            aria-label="Video URL"
+            required
+          />
+          <button type="button" id="clearBtn" class="clear-x hidden" title="Clear" aria-label="Clear">&times;</button>
+          <button type="button" id="pasteBtn" class="paste-chip">Paste</button>
+        </div>
+        <button type="submit" id="fetchBtn" class="go-btn">
+          <span class="btn-label">Analyze</span>
+          <span class="btn-spinner hidden"></span>
+        </button>
+      </form>
+    </section>
+
+    <div id="errorBox" class="toast-error hidden" role="alert"></div>
+
+    <section id="loadingBox" class="scan-banner hidden">
+      <div class="scan-spinner"></div>
+      <div class="scan-text">
+        <strong id="loadingTitle">Scanning link...</strong>
+        <span id="loadingSub">0s</span>
+      </div>
+      <button type="button" id="cancelScanBtn" class="paste-chip">Cancel</button>
+    </section>
+
+    <!-- Multi-Job Download Queue -->
+    <section id="queueSection" class="queue-dock hidden">
+      <div class="queue-head">
+        <h4>Active Queue <span id="queueCount" class="tab-num">0</span></h4>
+        <button type="button" id="clearDoneQueueBtn" class="mini-link">Clear Finished</button>
+      </div>
+      <div id="queueList" class="queue-list"></div>
+    </section>
+
+    <!-- Single Video Workspace -->
+    <section id="resultSection" class="studio-workspace hidden">
+      <aside class="media-sidebar">
+        <div class="media-card">
+          <div class="poster-box">
+            <img id="videoThumb" src="" alt="Preview" />
+            <span id="videoDuration" class="time-chip">0:00</span>
+            <button type="button" id="previewPlayBtn" class="preview-fab hidden" title="Preview Video">
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+              <span>Preview</span>
+            </button>
+          </div>
+          <div class="media-body">
+            <div class="chip-row">
+              <span id="videoExtractor" class="chip chip-accent">Web</span>
+              <span id="videoDomain" class="chip chip-muted"></span>
+            </div>
+            <h2 id="videoTitle" class="media-title">Video</h2>
+            <p id="videoUploader" class="media-author"></p>
+
+            <div class="sidebar-actions">
+              <button id="bestDownloadBtn" class="cta-best" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4"/>
+                  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span id="bestBtnText">Download Best</span>
+              </button>
+              <a id="saveThumbBtn" class="thumb-save-btn" href="#" download>Save Thumbnail</a>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="formats-panel">
+        <div class="panel-header">
+          <div class="pill-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="video" type="button">
+              Video <span id="videoCount" class="tab-num">0</span>
+            </button>
+            <button class="tab-btn" data-tab="audio" type="button">
+              Audio <span id="audioCount" class="tab-num">0</span>
+            </button>
+            <button class="tab-btn" data-tab="subs" type="button">
+              Subtitles <span id="subsCount" class="tab-num">0</span>
+            </button>
+          </div>
+
+          <button type="button" id="toggleToolsBtn" class="paste-chip">Trim / Tools</button>
+        </div>
+
+        <!-- Trim, Mute, GIF & Audio Bitrate Bar -->
+        <div id="toolsBar" class="tools-bar hidden">
+          <div class="tool-group">
+            <label>Trim</label>
+            <input id="trimStartInput" type="text" placeholder="0:00" title="Start time (MM:SS)" />
+            <span class="sep">–</span>
+            <input id="trimEndInput" type="text" placeholder="0:00" title="End time (MM:SS)" />
+          </div>
+          <label class="check-pill">
+            <input type="checkbox" id="muteAudioChk" />
+            <span>Mute Audio</span>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="exportGifChk" />
+            <span>Save as GIF</span>
+          </label>
+          <div class="tool-group">
+            <label for="audioBitrateSelect">MP3</label>
+            <select id="audioBitrateSelect">
+              <option value="320" selected>320 kbps</option>
+              <option value="192">192 kbps</option>
+              <option value="128">128 kbps</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="videoTab" class="stream-list"></div>
+        <div id="audioTab" class="stream-list hidden"></div>
+        <div id="subsTab" class="stream-list hidden"></div>
+      </div>
+    </section>
+
+    <!-- Playlist Workspace -->
+    <section id="playlistSection" class="playlist-workspace hidden">
+      <div class="playlist-head">
+        <div>
+          <span class="chip chip-accent" id="playlistExtractor">Playlist</span>
+          <h2 id="playlistTitle" class="playlist-title">Playlist</h2>
+          <p id="playlistMeta" class="media-author"></p>
+        </div>
+        <div class="playlist-controls">
+          <label class="check-pill">
+            <input type="checkbox" id="playlistSelectAll" checked />
+            <span>All</span>
+          </label>
+          <select id="playlistQualitySelect" class="select-dark">
+            <option value="best">Best Video (MP4)</option>
+            <option value="720p">720p HD (MP4)</option>
+            <option value="480p">480p (MP4)</option>
+            <option value="mp3">Audio Only (MP3)</option>
+          </select>
+          <button type="button" id="playlistQueueBtn" class="paste-chip">Queue Selected</button>
+          <button type="button" id="playlistZipBtn" class="cta-best compact">Download ZIP</button>
+        </div>
+      </div>
+      <div id="playlistGrid" class="playlist-grid"></div>
+    </section>
+
+    <!-- Persistent History -->
+    <section id="historySection" class="history-dock hidden">
+      <div class="queue-head">
+        <h4>Recent Downloads</h4>
+        <button type="button" id="clearHistoryBtn" class="mini-link">Clear History</button>
+      </div>
+      <div id="historyList" class="history-items"></div>
+    </section>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-video">
+      <div class="modal-head">
+        <strong id="previewTitle">Video Preview</strong>
+        <button type="button" id="closePreviewBtn" class="clear-x">&times;</button>
+      </div>
+      <video id="previewVideo" controls playsinline></video>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Save Folder & Cookies) -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Studio Settings</strong>
+        <button type="button" id="closeSettingsBtn" class="clear-x">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-block">
+          <label class="setting-label" for="saveFolderInput">Auto-Save Folder (Server Local Path)</label>
+          <input id="saveFolderInput" class="input-dark" type="text" placeholder="e.g. C:\Users\JOSHI\Downloads\ClipFetch" />
+          <label class="check-inline">
+            <input type="checkbox" id="autoSaveFolderChk" />
+            <span>Also save a copy directly to this folder</span>
+          </label>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label" for="browserCookiesSelect">Browser Cookies (for Private / Login Videos)</label>
+          <select id="browserCookiesSelect" class="select-dark full">
+            <option value="">Disabled</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Microsoft Edge</option>
+            <option value="firefox">Firefox</option>
+            <option value="brave">Brave</option>
+          </select>
+        </div>
+
+        <div class="setting-block">
+          <label class="setting-label" for="cookiesTextInput">Or Paste Netscape cookies.txt</label>
+          <textarea id="cookiesTextInput" class="textarea-dark" rows="4" placeholder="# Netscape HTTP Cookie File..."></textarea>
+          <div class="cookie-actions">
+            <span id="cookiesStatus" class="muted-sm">No cookies.txt uploaded</span>
+            <button type="button" id="clearCookiesBtn" class="mini-link danger">Remove cookies.txt</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="saveSettingsBtn" class="go-btn compact">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ asset_url('app.js') }}"></script>
+</body>
+</html>
