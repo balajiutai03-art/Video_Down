@@ -1,0 +1,11 @@
+.venv/
+venv/
+bin/
+cookies_tmp/
+downloads_tmp/
+__pycache__/
+*.pyc
+*.pyo
+settings.json
+.DS_Store
+Thumbs.db
