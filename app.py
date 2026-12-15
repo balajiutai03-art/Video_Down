@@ -109,12 +109,19 @@ def save_settings(new_data: dict[str, Any]) -> dict[str, Any]:
 
 
 def ensure_ffmpeg_binary() -> str:
-    """Ensure a local ffmpeg.exe copy exists and is on PATH so yt-dlp reliably detects it."""
+    """Locate system ffmpeg or copy bundled imageio-ffmpeg binary with OS-appropriate name."""
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+
     BIN_DIR.mkdir(parents=True, exist_ok=True)
-    target = BIN_DIR / "ffmpeg.exe"
+    exe_name = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+    target = BIN_DIR / exe_name
     if not target.exists():
         src = Path(imageio_ffmpeg.get_ffmpeg_exe())
         shutil.copy2(src, target)
+        if os.name != "nt":
+            target.chmod(0o755)
     bin_str = str(BIN_DIR)
     if bin_str not in os.environ.get("PATH", ""):
         os.environ["PATH"] = bin_str + os.pathsep + os.environ.get("PATH", "")
@@ -1905,4 +1912,6 @@ def api_stream(token: str) -> Response | tuple[Response, int]:
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)
+    port = int(os.environ.get("PORT", 5000))
+    host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+    app.run(host=host, port=port, debug=False, threaded=True)
